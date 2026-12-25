@@ -1,0 +1,428 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Verified admin: bootstrapped store owner email (requires email_verified == true) OR /admins/{uid} document
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          'email' in request.auth.token &&
+          request.auth.token.email == 'kavinkavin289@gmail.com'
+        )
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRegion(region) {
+      return region in ['IND', 'BR', 'SEA', 'MENA', 'EU', 'NA', 'SG', 'OTHER'];
+    }
+
+    function isValidRank(rank) {
+      return rank in ['GRANDMASTER', 'MASTER', 'HEROIC', 'DIAMOND', 'PLATINUM', 'GOLD', 'OTHER'];
+    }
+
+    function isValidCurrency(currency) {
+      return currency in ['USD', 'INR', 'BRL', 'EUR'];
+    }
+
+    function isValidBind(bind) {
+      return bind in ['GOOGLE', 'FACEBOOK', 'VK', 'APPLE', 'TWITTER'];
+    }
+
+    function isValidArtTheme(theme) {
+      return theme in ['GRANDMASTER', 'RARE', 'ARSENAL'];
+    }
+
+    function isValidListingStatus(status) {
+      return status in ['PENDING_APPROVAL', 'AVAILABLE', 'REJECTED', 'RESERVED', 'SOLD'];
+    }
+
+    function isValidOfferStatus(status) {
+      return status in ['PENDING', 'ACCEPTED', 'DECLINED', 'WITHDRAWN'];
+    }
+
+    function isValidUserRole(role) {
+      return role in ['BUYER', 'SELLER', 'SUPPORT'];
+    }
+
+    function isValidSenderRole(role) {
+      return role in ['ADMIN', 'USER'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('inGameUid' in data) || (data.inGameUid is string && data.inGameUid.size() <= 20)) &&
+        (!('serverRegion' in data) || (data.serverRegion is string && isValidRegion(data.serverRegion))) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data, listingId) {
+      return data.listingId is string && data.listingId == listingId && isValidId(data.listingId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.priceAmount is number && data.priceAmount > 0 && data.priceAmount <= 1000000 &&
+        data.currency is string && isValidCurrency(data.currency) &&
+        (!('rankTier' in data) || (data.rankTier is string && isValidRank(data.rankTier))) &&
+        (!('serverRegion' in data) || (data.serverRegion is string && isValidRegion(data.serverRegion))) &&
+        data.artTheme is string && isValidArtTheme(data.artTheme) &&
+        data.level is int && data.level >= 1 && data.level <= 100 &&
+        data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidListing(data) {
+      return data.sellerId is string && isValidId(data.sellerId) &&
+        data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 80 &&
+        data.ffUid is string && data.ffUid.size() >= 5 && data.ffUid.size() <= 16 && data.ffUid.matches('^[a-zA-Z0-9]+$') &&
+        (!('serverRegion' in data) || (data.serverRegion is string && isValidRegion(data.serverRegion))) &&
+        (!('rankTier' in data) || (data.rankTier is string && isValidRank(data.rankTier))) &&
+        data.level is int && data.level >= 1 && data.level <= 100 &&
+        data.evoGunsCount is int && data.evoGunsCount >= 0 && data.evoGunsCount <= 100 &&
+        data.bundlesCount is int && data.bundlesCount >= 0 && data.bundlesCount <= 1000 &&
+        data.diamondsCount is int && data.diamondsCount >= 0 && data.diamondsCount <= 1000000 &&
+        data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 10000000 &&
+        data.kdRatio is number && data.kdRatio >= 0 && data.kdRatio <= 50 &&
+        data.primeHighlights is list && data.primeHighlights.size() <= 8 &&
+        (data.primeHighlights.size() == 0 || (data.primeHighlights[0] is string && data.primeHighlights[0].size() <= 40)) &&
+        data.bindMethod is string && isValidBind(data.bindMethod) &&
+        data.priceAmount is number && data.priceAmount > 0 && data.priceAmount <= 1000000 &&
+        data.currency is string && isValidCurrency(data.currency) &&
+        data.description is string && data.description.size() <= 600 &&
+        data.artTheme is string && isValidArtTheme(data.artTheme) &&
+        data.status is string && isValidListingStatus(data.status) &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOffer(data) {
+      return data.listingId is string && isValidId(data.listingId) &&
+        data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 80 &&
+        data.listingArtTheme is string && isValidArtTheme(data.listingArtTheme) &&
+        data.buyerId is string && isValidId(data.buyerId) &&
+        data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+        data.sellerId is string && isValidId(data.sellerId) &&
+        data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+        data.buyerId != data.sellerId &&
+        data.offerAmount is number && data.offerAmount > 0 && data.offerAmount <= 1000000 &&
+        data.currency is string && isValidCurrency(data.currency) &&
+        data.message is string && data.message.size() <= 300 &&
+        data.status is string && isValidOfferStatus(data.status) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatThread(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 60 &&
+        data.userRole is string && isValidUserRole(data.userRole) &&
+        data.listingId is string && data.listingId.size() <= 128 &&
+        data.listingTitle is string && data.listingTitle.size() <= 80 &&
+        data.lastMessage is string && data.lastMessage.size() <= 300 &&
+        data.lastSenderId is string && isValidId(data.lastSenderId) &&
+        data.lastSenderRole is string && isValidSenderRole(data.lastSenderRole) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.threadUserId is string && isValidId(data.threadUserId) &&
+        data.senderId is string && isValidId(data.senderId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+        data.senderRole is string && isValidSenderRole(data.senderRole) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- 0. ADMINS (READ-ONLY ALLOWLIST) ---
+    match /admins/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // --- 1. USERS (PRIVATE PII-ISOLATED PROFILE) ---
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'inGameUid', 'serverRegion', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'inGameUid', 'serverRegion', 'updatedAt']);
+
+      allow delete: if isOwner(userId);
+
+      // --- 1b. USER BOOKMARKS (OWNER-ISOLATED) ---
+      match /bookmarks/{listingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(listingId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(listingId) &&
+          incoming().keys().hasAll([
+            'listingId', 'title', 'priceAmount', 'currency',
+            'artTheme', 'level', 'sellerName', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'listingId', 'title', 'priceAmount', 'currency', 'rankTier',
+            'serverRegion', 'artTheme', 'level', 'sellerName', 'createdAt'
+          ]) &&
+          isValidBookmark(incoming(), listingId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(listingId);
+      }
+    }
+
+    // --- 2. LISTINGS (ADMIN-APPROVED MARKETPLACE CATALOG) ---
+    match /listings/{listingId} {
+      // Signed-in buyers read approved AVAILABLE/SOLD; owners & admins read all states
+      allow get: if isSignedIn() && isValidId(listingId) && (
+        existing().status == 'AVAILABLE' ||
+        existing().status == 'SOLD' ||
+        existing().sellerId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // Rule-enforced list queries (marketplace filters status == 'AVAILABLE'; seller filters sellerId == uid; admin lists pending/all)
+      allow list: if isSignedIn() && (
+        existing().status == 'AVAILABLE' ||
+        existing().sellerId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // Regular sellers MUST create as PENDING_APPROVAL; only admin can create directly as AVAILABLE
+      allow create: if isSignedIn() &&
+        isValidId(listingId) &&
+        incoming().sellerId == request.auth.uid &&
+        (
+          incoming().status == 'PENDING_APPROVAL' ||
+          (incoming().status == 'AVAILABLE' && isAdmin())
+        ) &&
+        incoming().keys().hasAll([
+          'sellerId', 'sellerName', 'title', 'ffUid',
+          'level', 'evoGunsCount', 'bundlesCount', 'diamondsCount', 'likesCount',
+          'kdRatio', 'primeHighlights', 'bindMethod', 'priceAmount', 'currency',
+          'description', 'artTheme', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'sellerId', 'sellerName', 'title', 'ffUid', 'serverRegion', 'rankTier',
+          'level', 'evoGunsCount', 'bundlesCount', 'diamondsCount', 'likesCount',
+          'kdRatio', 'primeHighlights', 'bindMethod', 'priceAmount', 'currency',
+          'description', 'artTheme', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidListing(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(listingId) &&
+        isValidListing(incoming()) &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().createdAt == existing().createdAt && (
+          // Admin approval / rejection / moderation override
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])
+          ) ||
+          // Seller edits details (cannot self-approve or edit SOLD listings; editing a REJECTED listing resubmits as PENDING_APPROVAL)
+          (
+            existing().sellerId == request.auth.uid &&
+            existing().status != 'SOLD' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'sellerName', 'title', 'ffUid', 'serverRegion', 'rankTier',
+              'level', 'evoGunsCount', 'bundlesCount', 'diamondsCount', 'likesCount',
+              'kdRatio', 'primeHighlights', 'bindMethod', 'priceAmount', 'currency',
+              'description', 'artTheme', 'updatedAt'
+            ])
+          ) ||
+          // Seller status transitions ONLY after admin approval (cannot move PENDING_APPROVAL or REJECTED to AVAILABLE)
+          (
+            existing().sellerId == request.auth.uid &&
+            existing().status in ['AVAILABLE', 'RESERVED'] &&
+            incoming().status in ['AVAILABLE', 'RESERVED', 'SOLD'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Seller resubmits a REJECTED listing back for admin approval
+          (
+            existing().sellerId == request.auth.uid &&
+            existing().status == 'REJECTED' &&
+            incoming().status == 'PENDING_APPROVAL' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(listingId) &&
+        (existing().sellerId == request.auth.uid || isAdmin());
+    }
+
+    // --- 3. OFFERS (BUYER <-> SELLER <-> ADMIN) ---
+    match /offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId) && (
+        existing().buyerId == request.auth.uid ||
+        existing().sellerId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        existing().buyerId == request.auth.uid ||
+        existing().sellerId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(offerId) &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().keys().hasAll([
+          'listingId', 'listingTitle', 'listingArtTheme', 'buyerId', 'buyerName',
+          'sellerId', 'sellerName', 'offerAmount', 'currency', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'listingId', 'listingTitle', 'listingArtTheme', 'buyerId', 'buyerName',
+          'sellerId', 'sellerName', 'offerAmount', 'currency', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidOffer(incoming()) &&
+        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE';
+
+      allow update: if isSignedIn() &&
+        isValidId(offerId) &&
+        isValidOffer(incoming()) &&
+        existing().status == 'PENDING' &&
+        incoming().listingId == existing().listingId &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && (
+          ((existing().sellerId == request.auth.uid || isAdmin()) && incoming().status in ['ACCEPTED', 'DECLINED']) ||
+          (existing().buyerId == request.auth.uid && incoming().status == 'WITHDRAWN')
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(offerId) &&
+        (existing().buyerId == request.auth.uid || isAdmin());
+    }
+
+    // --- 4. ADMIN CHAT THREADS (BUYERS & SELLERS <-> ADMIN) ---
+    match /chatThreads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && (
+        (
+          resource == null &&
+          threadId.size() > request.auth.uid.size() &&
+          threadId[0:request.auth.uid.size() + 1] == request.auth.uid + '_'
+        ) ||
+        (resource != null && existing().userId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(threadId) &&
+        incoming().keys().hasAll([
+          'userId', 'userName', 'userRole', 'listingId', 'listingTitle',
+          'lastMessage', 'lastSenderId', 'lastSenderRole', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'userName', 'userRole', 'listingId', 'listingTitle',
+          'lastMessage', 'lastSenderId', 'lastSenderRole', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidChatThread(incoming()) &&
+        (incoming().userId == request.auth.uid || isAdmin()) &&
+        (incoming().lastSenderRole == 'USER' || isAdmin());
+
+      allow update: if isSignedIn() &&
+        isValidId(threadId) &&
+        isValidChatThread(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().userId == request.auth.uid || isAdmin()) &&
+        (incoming().lastSenderRole == 'USER' || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'userName', 'lastMessage', 'lastSenderId', 'lastSenderRole', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin();
+
+      // --- 4b. MESSAGES SUBCOLLECTION (DENORMALIZED threadUserId) ---
+      match /messages/{messageId} {
+        allow list: if isSignedIn() && (
+          existing().threadUserId == request.auth.uid ||
+          isAdmin()
+        );
+
+        allow get: if isSignedIn() && isValidId(messageId) && (
+          existing().threadUserId == request.auth.uid ||
+          isAdmin()
+        );
+
+        allow create: if isSignedIn() &&
+          isValidId(threadId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll([
+            'threadUserId', 'senderId', 'senderName', 'senderRole', 'text', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'threadUserId', 'senderId', 'senderName', 'senderRole', 'text', 'createdAt'
+          ]) &&
+          isValidChatMessage(incoming()) &&
+          incoming().senderId == request.auth.uid &&
+          (
+            (incoming().senderRole == 'ADMIN' && isAdmin()) ||
+            (incoming().senderRole == 'USER' && incoming().threadUserId == request.auth.uid)
+          ) &&
+          exists(/databases/$(database)/documents/chatThreads/$(threadId)) &&
+          get(/databases/$(database)/documents/chatThreads/$(threadId)).data.userId == incoming().threadUserId;
+
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed admin allowlist document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" }
+      }
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private marketplace profile for an authenticated trader.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Trader display name." },
+        "email": { "type": "string", "description": "Private account email visible only to the owner." },
+        "inGameUid": { "type": "string", "description": "Optional Free Fire UID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "AccountListing": {
+      "title": "AccountListing",
+      "description": "Free Fire account ID submitted for admin approval and listed for sale on Lhex ff store.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string", "description": "Auth UID of the seller who owns this listing." },
+        "sellerName": { "type": "string", "description": "Public trader display name." },
+        "title": { "type": "string", "description": "Listing headline." },
+        "ffUid": { "type": "string", "description": "In-game Free Fire UID (alphanumeric, 5-16 chars)." },
+        "level": { "type": "integer" },
+        "evoGunsCount": { "type": "integer" },
+        "bundlesCount": { "type": "integer" },
+        "diamondsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "kdRatio": { "type": "number" },
+        "primeHighlights": { "type": "array" },
+        "bindMethod": {
+          "type": "string",
+          "enum": ["GOOGLE", "FACEBOOK", "VK", "APPLE", "TWITTER"]
+        },
+        "priceAmount": { "type": "number" },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "INR", "BRL", "EUR"]
+        },
+        "description": { "type": "string" },
+        "artTheme": {
+          "type": "string",
+          "enum": ["GRANDMASTER", "RARE", "ARSENAL"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING_APPROVAL", "AVAILABLE", "REJECTED", "RESERVED", "SOLD"]
+        },
+        "adminNote": { "type": "string", "description": "Optional note left by admin when approving or rejecting a listing." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sellerId", "sellerName", "title", "ffUid",
+        "level", "evoGunsCount", "bundlesCount", "diamondsCount", "likesCount",
+        "kdRatio", "primeHighlights", "bindMethod", "priceAmount", "currency",
+        "description", "artTheme", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "User-saved Free Fire account listing snapshot for fast favorites lookup.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "title": { "type": "string" },
+        "priceAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "INR", "BRL", "EUR"] },
+        "artTheme": { "type": "string", "enum": ["GRANDMASTER", "RARE", "ARSENAL"] },
+        "level": { "type": "integer" },
+        "sellerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "listingId", "title", "priceAmount", "currency",
+        "artTheme", "level", "sellerName", "createdAt"
+      ]
+    },
+    "PurchaseOffer": {
+      "title": "PurchaseOffer",
+      "description": "Buyer purchase offer submitted against an approved available listing.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "listingTitle": { "type": "string" },
+        "listingArtTheme": { "type": "string", "enum": ["GRANDMASTER", "RARE", "ARSENAL"] },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "offerAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "INR", "BRL", "EUR"] },
+        "message": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACCEPTED", "DECLINED", "WITHDRAWN"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "listingId", "listingTitle", "listingArtTheme", "buyerId", "buyerName",
+        "sellerId", "sellerName", "offerAmount", "currency", "message", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct conversation thread between the store admin and a buyer or seller.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Auth UID of the buyer or seller participating with admin." },
+        "userName": { "type": "string" },
+        "userRole": { "type": "string", "enum": ["BUYER", "SELLER", "SUPPORT"] },
+        "listingId": { "type": "string" },
+        "listingTitle": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "lastSenderRole": { "type": "string", "enum": ["ADMIN", "USER"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "userName", "userRole", "listingId", "listingTitle",
+        "lastMessage", "lastSenderId", "lastSenderRole", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside an admin-mediated chat thread.",
+      "type": "object",
+      "properties": {
+        "threadUserId": { "type": "string", "description": "Denormalized participant UID matching parent thread userId." },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["ADMIN", "USER"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadUserId", "senderId", "senderName", "senderRole", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed admin allowlist."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated private user profiles."
+    },
+    "/users/{userId}/bookmarks/{listingId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "Owner-isolated bookmarked listings."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/AccountListing" },
+      "description": "Free Fire account listings requiring admin approval before appearing publicly."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/PurchaseOffer" },
+      "description": "Purchase offers isolated to buyer, seller, and admin."
+    },
+    "/chatThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Admin-to-buyer and admin-to-seller chat threads."
+    },
+    "/chatThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside admin chat threads."
+    }
+  }
+}

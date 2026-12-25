@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Lhex ff store</string>
+    <string name="tagline">Verified Free Fire ID Marketplace</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="safety_notice">Never share account passwords or recovery codes in public listings.</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_offers">Offers</string>
+    <string name="nav_vault">Vault</string>
+    <string name="action_list_id">List ID</string>
+    <string name="action_make_offer">Make Offer</string>
+    <string name="action_save">Save</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_decline">Decline</string>
+    <string name="action_withdraw">Withdraw</string>
+    <string name="action_mark_sold">Mark Sold</string>
+    <string name="action_mark_reserved">Reserve</string>
+    <string name="action_mark_available">Relist</string>
+    <string name="empty_explore_title">The Vault is Ready</string>
+    <string name="empty_explore_subtitle">No Free Fire IDs are listed yet. Be the first trader to post an account with verified stats.</string>
+    <string name="empty_offers_title">No Offers Yet</string>
+    <string name="empty_offers_subtitle">Offers from interested buyers and bids you send will appear here in real time.</string>
+    <string name="empty_bookmarks_title">No Saved IDs</string>
+    <string name="empty_bookmarks_subtitle">Bookmark accounts while browsing to compare skins and prices later.</string>
+    <string name="empty_my_listings_title">No Active Listings</string>
+    <string name="empty_my_listings_subtitle">Tap List ID to showcase your Free Fire account and start receiving offers.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_invalid_title">Title must be 3 to 80 characters.</string>
+    <string name="error_invalid_uid">FF UID must be 5 to 16 letters or digits.</string>
+    <string name="error_invalid_price">Enter a valid asking price greater than 0.</string>
+</resources>

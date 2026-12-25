@@ -1,0 +1,6 @@
+{
+  "name": "Lhex ff store",
+  "description": "Free Fire ID marketplace to browse, list, and buy verified gaming accounts with rank, gun skins, and bundle tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
